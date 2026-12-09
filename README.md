@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Irwanto Saputra Husni — Portfolio
 
-## Getting Started
+Personal portfolio site built with **Next.js 16** (App Router, Cache Components), **TypeScript**, **Tailwind CSS v4** and **Motion**.
 
-First, run the development server:
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install      # first time only
+npm run dev      # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Production preview:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build
+npm start
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Editing content
 
-## Learn More
+All text, links and data live in one file: [`src/data/profile.ts`](src/data/profile.ts). No component changes are needed for routine updates.
 
-To learn more about Next.js, take a look at the following resources:
+| To…                       | Edit in `profile.ts`                                                    |
+| ------------------------- | ----------------------------------------------------------------------- |
+| Add your GitHub           | `profile.links.github` — appears in Work, Contact and Footer            |
+| Add a portfolio project   | `projects` — set `status: "live"`, `href`, optional `repo` and `image`  |
+| Add a project cover image | Put the file in `public/projects/` and set `image: "/projects/x.png"`   |
+| Link a certificate        | `certifications[n].url` — the row becomes clickable                     |
+| Add a career milestone    | `journey` — `status` is `"done"`, `"current"` or `"upcoming"`           |
+| Update skills ticker      | `marqueeItems`                                                          |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The first project in `projects` is shown as the large featured card; the rest appear in a 3-column grid.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Digital Twin (AI chat)
 
-## Deploy on Vercel
+Visitors can chat with an AI "digital twin" that answers questions about your career. It opens from the
+floating button (bottom-right), the hero's **Ask my AI twin** button, the `ask-twin --chat` line in the
+hero terminal, and the contact section.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **Provider:** [OpenRouter](https://openrouter.ai), model `openrouter/free` (a router that picks a free
+  model at random for each request, so answer quality and speed vary).
+- **API key:** read from `OPENROUTER_API_KEY` in the workspace-root `.env` (`../.env`, one level above this
+  app), which `next.config.ts` loads at startup. The key stays on the server; it is never sent to the browser
+  or written into the build output. Restart `npm run dev` after changing it.
+- **What it knows:** its instructions are generated from `src/data/profile.ts`, so it always matches the site.
+  To teach it something that isn't on the site (interests, goals, languages, availability…), add lines to
+  `digitalTwin.extraKnowledge`. The intro text and suggested questions are in `digitalTwin` too.
+- **Guardrails:** it answers only from those facts, says when it doesn't know and points to your email, makes
+  no commitments on your behalf, refuses off-topic requests, and replies in the visitor's language.
+- **Limits:** 12 messages per minute per visitor; the last 12 turns of a conversation are sent as context.
+  If a free model is slow to start (18 s) or fails, the server automatically retries with another one (up to 3
+  tries).
+- **Optional:** set `OPENROUTER_MODEL` in `.env` to use a different OpenRouter model.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Code: `src/app/api/chat/route.ts` (server endpoint), `src/lib/twin-prompt.ts` (instructions),
+`src/components/twin/` (chat UI).
+
+## Structure
+
+```
+src/
+  app/                 layout, page, icons, Open Graph image, 404
+  components/
+    sections/          hero, marquee, about, journey, expertise, work, contact, footer
+    nav.tsx            sticky nav with active-section tracking + mobile menu
+    terminal.tsx       animated terminal card in the hero
+    timeline.tsx       scroll-linked career timeline
+    interactive.tsx    live clock, cursor spotlight, copy-email button
+    motion.tsx         reveal-on-scroll + scroll progress bar
+    twin/              Digital Twin chat panel, launcher, Markdown renderer
+  app/api/chat/        Digital Twin endpoint (OpenRouter proxy)
+  lib/twin-prompt.ts   Digital Twin instructions, built from profile.ts
+  data/profile.ts      ← all content
+```
+
+Animations respect the visitor's "reduce motion" setting.
